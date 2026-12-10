@@ -1,0 +1,102 @@
+rules_version = '2';
+
+// Reglas de seguridad del Concurso de Logo · Dropi Marketing Agency
+// Pégalas en Firebase → Firestore Database → Reglas → Publicar.
+//
+// No hay administrador: las fases las controla el calendario de abajo,
+// usando la hora del servidor de Google (nadie puede adelantar su reloj).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- EDITA ESTO ----------------------------------------------------
+    // Correos del JURADO (los mismos de JURADO_EMAILS en src/config.js).
+    // El jurado ve los logos y vota, pero no puede subir propuestas.
+    function isJurado() {
+      return signedIn() && request.auth.token.email.lower() in [
+        'daniel.sicard@dropi.co',
+        'lucho.ceo@dropi.co',
+        'gianni.garay@dropi.co',
+        'laura.sanchez@dropi.co'
+      ];
+    }
+    // Solo correos corporativos confirmados (mismo dominio que ALLOWED_DOMAIN en src/config.js)
+    function allowed() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('.*@dropi[.]co$');
+    }
+    // CALENDARIO (en UTC; Colombia = UTC-5). Mismas fechas que src/config.js.
+    // Entregas hasta el 14 dic 2026, 6:00 p.m. Colombia = 14 dic 23:00 UTC
+    function antesDelCierre() {
+      return request.time < timestamp.date(2026, 12, 14) + duration.value(23, 'h');
+    }
+    // Votación: 15 dic 12:00 a.m. → 15 dic 11:59 p.m. Colombia = 15 dic 05:00 UTC → 16 dic 05:00 UTC
+    function votacionAbierta() {
+      return request.time >= timestamp.date(2026, 12, 15) + duration.value(5, 'h')
+        && request.time < timestamp.date(2026, 12, 16) + duration.value(5, 'h');
+    }
+    // --------------------------------------------------------------------
+
+    function signedIn() { return request.auth != null; }
+    function esDueno(uid) { return allowed() && request.auth.uid == uid; }
+    function participante(uid) { return esDueno(uid) && !isJurado(); }
+    function contador() { return /databases/$(database)/documents/meta/contador; }
+
+    // Contador de propuestas (P1, P2, P3…). Solo sube de uno en uno,
+    // y siempre en la misma transacción en que se crea una propuesta.
+    match /meta/contador {
+      allow read: if allowed();
+      allow create: if allowed() && !isJurado() && antesDelCierre()
+        && request.resource.data.keys().hasOnly(['n'])
+        && request.resource.data.n == 1;
+      allow update: if allowed() && !isJurado() && antesDelCierre()
+        && request.resource.data.keys().hasOnly(['n'])
+        && request.resource.data.n == resource.data.n + 1;
+    }
+
+    // Propuestas: el ID del documento es el uid del autor.
+    // Solo guardan su número (P1, P2…) + la imagen: NUNCA el nombre de la persona.
+    match /entries/{uid} {
+      function valida() {
+        return request.resource.data.keys().hasOnly(['code', 'img', 'updatedAt'])
+          && request.resource.data.img is string
+          && request.resource.data.img.size() < 950000;
+      }
+      allow read: if allowed();
+      // Nueva: su número debe ser el que acaba de tomar del contador en la misma transacción
+      allow create: if participante(uid) && antesDelCierre() && valida()
+        && request.resource.data.code == 'P' + string(getAfter(contador()).data.n)
+        && getAfter(contador()).data.n == (exists(contador()) ? get(contador()).data.n : 0) + 1;
+      // Reemplazo: conserva su número
+      allow update: if participante(uid) && antesDelCierre() && valida()
+        && request.resource.data.code == resource.data.code;
+      allow delete: if participante(uid) && antesDelCierre();
+    }
+
+    // Nombres de los participantes: separados de las propuestas.
+    // Solo los lee su dueño. La organización los consulta desde la consola de Firebase.
+    match /names/{uid} {
+      allow read: if esDueno(uid);
+      allow create, update: if participante(uid) && antesDelCierre()
+        && request.resource.data.keys().hasOnly(['name', 'email'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.email == request.auth.token.email;
+      allow delete: if participante(uid) && antesDelCierre();
+    }
+
+    // Votos: uno por persona (el ID es su uid), solo en el horario de votación,
+    // y NO puede apuntar a su propia propuesta (bloqueado aquí, en el servidor).
+    // Votan participantes y jurado. Solo cada quien lee su propio voto.
+    match /votes/{uid} {
+      allow read: if esDueno(uid);
+      allow create, update: if esDueno(uid) && votacionAbierta()
+        && request.resource.data.keys().hasOnly(['entry', 'at'])
+        && request.resource.data.entry is string
+        && request.resource.data.entry != request.auth.uid
+        && exists(/databases/$(database)/documents/entries/$(request.resource.data.entry));
+      allow delete: if esDueno(uid) && votacionAbierta();
+    }
+  }
+}
