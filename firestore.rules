@@ -13,10 +13,8 @@ service cloud.firestore {
     // El jurado ve los logos y vota, pero no puede subir propuestas.
     function isJurado() {
       return signedIn() && request.auth.token.email.lower() in [
-        'daniel.sicard@dropi.co',
-        'lucho.ceo@dropi.co',
-        'gianni.garay@dropi.co',
-        'laura.sanchez@dropi.co'
+        'jurado1@dropi.co',
+        'jurado2@dropi.co'
       ];
     }
     // Solo correos corporativos confirmados (mismo dominio que ALLOWED_DOMAIN en src/config.js)

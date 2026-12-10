@@ -71,6 +71,7 @@ Cuando peguen la configuración real de Firebase, el modo de prueba se apaga sol
 
 ```
 ├─ firestore.rules          ← reglas de seguridad (pegarlas en Firebase)
+├─ .github/workflows/deploy.yml ← publica sola la app en GitHub Pages
 ├─ scripts/contar-votos.mjs ← conteo de votos para la organización
 ├─ public/                  ← logo de dropi y mascota (recortados del póster)
 ├─ src/
@@ -106,17 +107,15 @@ npm install
 npm run dev
 ```
 
-### 4. Publicar en GitHub Pages
-```bash
-git init
-git add .
-git commit -m "Concurso de logo DMA"
-git branch -M main
-git remote add origin https://github.com/TU-USUARIO/concurso-logo-dma.git
-git push -u origin main
-npm run deploy
-```
-En GitHub: **Settings → Pages → Branch: `gh-pages` / root**. La app queda en `https://TU-USUARIO.github.io/concurso-logo-dma/`.
+### 4. Publicar en GitHub Pages (desde la web de GitHub)
+1. En github.com: **New repository** → nombre `concurso-logo-dma` → *Public* → **sin** README → **Create repository**.
+2. En la página del repositorio vacío: **uploading an existing file**. Arrastra **el contenido** de la carpeta del proyecto (no la carpeta misma), **sin** `node_modules` ni `dist`. → **Commit changes**.
+3. **Add file → Create new file**. Nombre: `.github/workflows/deploy.yml` (al escribir las `/` se crean las carpetas). Pega el contenido de ese archivo del proyecto → **Commit changes**.
+4. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+5. En la pestaña **Actions** se ve la publicación en curso (≈1–2 min). Al terminar en verde, la app queda en `https://TU-USUARIO.github.io/concurso-logo-dma/`.
+6. En Firebase → Authentication → Configuración → **Dominios autorizados**, agrega `TU-USUARIO.github.io`.
+
+Para publicar cambios: edita o vuelve a subir los archivos en GitHub. Cada cambio en `main` se publica solo.
 
 ## Notas
 - Para reiniciar una prueba con Firebase: borra las colecciones `entries`, `names`, `votes` y `meta` desde la consola de Firestore (así el consecutivo vuelve a empezar en P1).
