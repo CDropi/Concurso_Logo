@@ -1,7 +1,7 @@
 const STEPS = [
   { p: 'inicio', label: 'Inicio', date: '4 de diciembre' },
-  { p: 'entregas', label: 'Entrega', date: '14 dic · hasta 6:00 p.m.' },
-  { p: 'votacion', label: 'Votación', date: '15 de diciembre' },
+  { p: 'entregas', label: 'Entrega', date: '18 dic · hasta 11:59 p.m.' },
+  { p: 'votacion', label: 'Votación', date: '19 de diciembre' },
   { p: 'resultados', label: 'Resultados', date: 'Premios a los 2 primeros' },
 ]
 // Posición de cada fase en la línea de tiempo (espera = entre entrega y votación)
