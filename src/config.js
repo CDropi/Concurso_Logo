@@ -6,7 +6,7 @@
 // Si cambias una fecha, cámbiala también en firestore.rules (funciones de horario).
 
 // Cierre de entregas: 14 de diciembre de 2026, 6:00 p.m.
-export const DEADLINE = new Date('2026-12-14T18:00:00-05:00')
+export const DEADLINE = new Date('2026-12-18T23:59:59-05:00')
 // Apertura de la votación: 15 de diciembre de 2026, 12:00 a.m. (medianoche)
 export const VOTING_START = new Date('2026-12-15T00:00:00-05:00')
 // Cierre de la votación: 15 de diciembre de 2026, 11:59 p.m. (fin del día)
@@ -16,8 +16,10 @@ export const VOTING_END = new Date('2026-12-16T00:00:00-05:00')
 // No pueden subir propuestas. Las fases las abre y cierra la app sola: no hay administrador.
 // DEBEN ser los mismos que pongas en firestore.rules (función isJurado).
 export const JURADO_EMAILS = [
-  'jurado1@dropi.co',
-  'jurado2@dropi.co',
+  'daniel.sicard@dropi.co',
+  'lucho.ceo@dropi.co',
+  'gianni.garay@dropi.co',
+  'laura.sanchez@dropi.co'
 ]
 
 // Dominio del correo corporativo. Solo estos correos pueden crear cuenta e ingresar.
